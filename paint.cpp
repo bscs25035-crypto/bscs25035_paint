@@ -1,71 +1,88 @@
+// Roll number: bscs25035
+
 #include "picture.h"
 #include "helper.h"
+#include "paint_tools.h"
 #include <iostream>
 using namespace std;
 
-Picture img; // You can load any bmp image into this Picture struct and display() will show it in a window.
+Picture img;
+
+void showMenu() {
+    cout << "\n========== PAINT MENU ==========\n"
+         << "DRAW:  B Brush  E Eraser  L Line\n"
+         << "Q Quit\n"
+         << "Press a key in the paint window" << endl;
+}
 
 int main() {
-    img.W = 400;
-    img.H = 300;
+    img.W = 800;
+    img.H = 600;
 
     int y = 0;
     while (y < img.H) {
         int x = 0;
         while (x < img.W) {
-            img.pic[y][x][0] = 30;
-            img.pic[y][x][1] = 120;
-            img.pic[y][x][2] = 220;
+            drawPixel(img, x, y, {255, 255, 255});
             x++;
         }
         y++;
     }
 
-    cout << "Hold left mouse: paint | Click: print position | Q: quit\n";
+    const Colour colour = {0, 0, 0};
+    char tool = 'B';
+    const int size = 3;
+    int startX = 0, startY = 0, oldX = 0, oldY = 0;
+    bool drawing = false;
+
+    showMenu();
 
     while (display(img, 60)) {
-        // is_key_pressed: true only ONCE per key press
+        Position pos = get_mouse_pos();
+        bool inside = pos.x >= 0 && pos.x < img.W && pos.y >= 0 && pos.y < img.H;
+
         if (is_key_pressed('Q')) {
-            close_display();   // display() returns false next time, so the loop ends
+            close_display();
+            break;
+        }
+        if (is_key_pressed('B')) tool = 'B';
+        if (is_key_pressed('E')) tool = 'E';
+        if (is_key_pressed('L')) tool = 'L';
+
+        if (is_mouse_left_pressed() && inside) {
+            startX = oldX = pos.x;
+            startY = oldY = pos.y;
+            drawing = true;
         }
 
-        // is_mouse_left_pressed: true only in the one frame the button goes down
-        if (is_mouse_left_pressed()) {
-            Position pos = get_mouse_pos();
-            cout << "Clicked at " << pos.x << ", " << pos.y
-                << " after " << get_time() << " seconds\n";
-        }
-
-        // is_mouse_left_down: true in EVERY frame while the button is held
-        if (is_mouse_left_down()) {
-            Position pos = get_mouse_pos();
-
-            // 5x5 patch (25 pixels around cursor), clamped to image bounds
-            int dy = -2;
-            while (dy <= 2) {
-                int dx = -2;
-                while (dx <= 2) {
-                    int px = pos.x + dx;
-                    int py = pos.y + dy;
-                    if (px >= 0 && px < img.W && py >= 0 && py < img.H) {
-                        img.pic[py][px][0] = 255;
-                        img.pic[py][px][1] = 255;
-                        img.pic[py][px][2] = 0;
-                    }
+        if (drawing && (tool == 'B' || tool == 'E')) {
+            Colour paint = colour;
+            if (tool == 'E') paint = {255, 255, 255};
+            int dy = -size;
+            while (dy <= size) {
+                int dx = -size;
+                while (dx <= size) {
+                    line(img, oldX + dx, oldY + dy, pos.x + dx, pos.y + dy, paint);
                     dx++;
                 }
                 dy++;
             }
+            oldX = pos.x;
+            oldY = pos.y;
+        }
+
+        if (drawing && !is_mouse_left_down()) {
+            drawing = false;
+            if (tool == 'L') line(img, startX, startY, pos.x, pos.y, colour);
         }
     }
 
     return 0;
 }
 
-
 /*
 Build and run on Windows (in the w64devkit terminal that comes with the raylib installer):
-g++ paint.cpp helper.cpp -o paint_app.exe -IC:/raylib/raylib/src -LC:/raylib/raylib/src -lraylib -lopengl32 -lgdi32 -lwinmm
+g++ paint.cpp paint_tools.cpp helper.cpp -o paint_app.exe -IC:/raylib/raylib/src -LC:/raylib/raylib/src -lraylib -lopengl32 -lgdi32 -lwinmm
 ./paint_app.exe
 
 Build and run on macOS:
