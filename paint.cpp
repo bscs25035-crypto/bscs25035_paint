@@ -9,10 +9,10 @@ using namespace std;
 Picture img;
 
 void showMenu() {
-    cout << "\n========== PAINT MENU ==========\n"
+    cout << "      PAINT MENU      \n"
          << "DRAW:  B Brush  E Eraser  L Line\n"
-         << "Q Quit\n"
-         << "Press a key in the paint window" << endl;
+         << "       R Rectangle  C Circle  T Triangle\n"
+         << "Q Quit\n"  ;
 }
 
 int main() {
@@ -34,6 +34,8 @@ int main() {
     const int size = 3;
     int startX = 0, startY = 0, oldX = 0, oldY = 0;
     bool drawing = false;
+    int clickX[3], clickY[3];
+    int clicks = 0;
 
     showMenu();
 
@@ -48,11 +50,28 @@ int main() {
         if (is_key_pressed('B')) tool = 'B';
         if (is_key_pressed('E')) tool = 'E';
         if (is_key_pressed('L')) tool = 'L';
+        if (is_key_pressed('R')) tool = 'R';
+        if (is_key_pressed('C')) tool = 'C';
+        if (is_key_pressed('T')) {
+            tool = 'T';
+            clicks = 0;
+        }
 
         if (is_mouse_left_pressed() && inside) {
             startX = oldX = pos.x;
             startY = oldY = pos.y;
             drawing = true;
+
+            if (tool == 'T') {
+                drawing = false;
+                clickX[clicks] = pos.x;
+                clickY[clicks] = pos.y;
+                clicks++;
+                if (clicks == 3) {
+                    triangle(img, clickX[0], clickY[0], clickX[1], clickY[1], clickX[2], clickY[2], colour);
+                    clicks = 0;
+                }
+            }
         }
 
         if (drawing && (tool == 'B' || tool == 'E')) {
@@ -74,6 +93,14 @@ int main() {
         if (drawing && !is_mouse_left_down()) {
             drawing = false;
             if (tool == 'L') line(img, startX, startY, pos.x, pos.y, colour);
+            if (tool == 'R') rectangle(img, startX, startY, pos.x, pos.y, colour);
+            if (tool == 'C') {
+                int dx = pos.x - startX;
+                int dy = pos.y - startY;
+                int radius = 0;
+                while ((radius + 1) * (radius + 1) <= dx * dx + dy * dy) radius++;
+                circle(img, startX, startY, radius, colour);
+            }
         }
     }
 

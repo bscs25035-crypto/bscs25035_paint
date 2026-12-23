@@ -33,3 +33,41 @@ void line(Picture& img, int x1, int y1, int x2, int y2, Colour c) {
         }
     }
 }
+
+void rectangle(Picture& img, int x1, int y1, int x2, int y2, Colour c) {
+    line(img, x1, y1, x2, y1, c);
+    line(img, x2, y1, x2, y2, c);
+    line(img, x2, y2, x1, y2, c);
+    line(img, x1, y2, x1, y1, c);
+}
+
+void circle(Picture& img, int cx, int cy, int radius, Colour c) {
+    int x = radius;
+    int y = 0;
+    int err = 1 - radius;
+
+    while (x >= y) {
+        drawPixel(img, cx + x, cy + y, c);
+        drawPixel(img, cx - x, cy + y, c);
+        drawPixel(img, cx + x, cy - y, c);
+        drawPixel(img, cx - x, cy - y, c);
+        drawPixel(img, cx + y, cy + x, c);
+        drawPixel(img, cx - y, cy + x, c);
+        drawPixel(img, cx + y, cy - x, c);
+        drawPixel(img, cx - y, cy - x, c);
+        y++;
+        if (err < 0) {
+            err += 2 * y + 1;
+        }
+        else {
+            x--;
+            err += 2 * (y - x) + 1;
+        }
+    }
+}
+
+void triangle(Picture& img, int x1, int y1, int x2, int y2, int x3, int y3, Colour c) {
+    line(img, x1, y1, x2, y2, c);
+    line(img, x2, y2, x3, y3, c);
+    line(img, x3, y3, x1, y1, c);
+}
