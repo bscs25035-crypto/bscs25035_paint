@@ -20,5 +20,8 @@ void shape(Picture& img, int cx, int cy, int radius, int sides, Colour c);
 void text(Picture& img, int x, int y, const std::string& words, int size, Colour c);
 bool read_input(Picture& img, std::string& value, bool digitsOnly);
 int read_number(Picture& img);
+void mirror(Picture& img, bool vertical);
+void border(Picture& img, int thickness, Colour c);
+void frame(Picture& img, int thickness, Colour c);
 
 #endif

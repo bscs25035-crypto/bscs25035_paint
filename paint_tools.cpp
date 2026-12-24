@@ -2,33 +2,11 @@
 
 #include "paint_tools.h"
 #include "helper.h"
+#include <cmath>
 using namespace std;
 
 static Picture backup;
-
-static int roundInt(double v) {
-    return v >= 0 ? (int)(v + 0.5) : (int)(v - 0.5);
-}
-
-static double sine(double a) {
-    const double pi = 3.14159265;
-    while (a > pi) a -= 2 * pi;
-    while (a < -pi) a += 2 * pi;
-
-    double term = a;
-    double sum = a;
-    int n = 1;
-    while (n <= 10) {
-        term *= -a * a / ((2 * n) * (2 * n + 1));
-        sum += term;
-        n++;
-    }
-    return sum;
-}
-
-static double cosine(double a) {
-    return sine(a + 3.14159265 / 2);
-}
+static Picture temp;
 
 void drawPixel(Picture& img, int x, int y, Colour c) {
     if (x >= 0 && x < img.W && y >= 0 && y < img.H) {
@@ -123,8 +101,8 @@ void arc(Picture& img, int x1, int y1, int x2, int y2, Colour c) {
     int i = 1;
     while (i <= 90) {
         double a = 3.14159265 * i / 90;
-        int x = roundInt(cx - halfX * cosine(a) + halfY * sine(a));
-        int y = roundInt(cy - halfY * cosine(a) - halfX * sine(a));
+        int x = (int)lround(cx - halfX * cos(a) + halfY * sin(a));
+        int y = (int)lround(cy - halfY * cos(a) - halfX * sin(a));
         line(img, oldX, oldY, x, y, c);
         oldX = x;
         oldY = y;
@@ -140,8 +118,8 @@ void shape(Picture& img, int cx, int cy, int radius, int sides, Colour c) {
         double a = 2 * 3.14159265 * i / sides;
         double b = 2 * 3.14159265 * (i + 1) / sides;
         line(img,
-             cx + roundInt(radius * sine(a)), cy - roundInt(radius * cosine(a)),
-             cx + roundInt(radius * sine(b)), cy - roundInt(radius * cosine(b)), c);
+             cx + (int)lround(radius * sin(a)), cy - (int)lround(radius * cos(a)),
+             cx + (int)lround(radius * sin(b)), cy - (int)lround(radius * cos(b)), c);
         i++;
     }
 }
@@ -217,4 +195,55 @@ int read_number(Picture& img) {
     if (!read_input(img, value, true)) return -1;
     if (value.length() > 6) return -1;
     return stoi(value);
+}
+
+void mirror(Picture& img, bool vertical) {
+    temp = img;
+    int y = 0;
+    while (y < img.H) {
+        int x = 0;
+        while (x < img.W) {
+            int fromX = vertical ? x : img.W - 1 - x;
+            int fromY = vertical ? img.H - 1 - y : y;
+            int k = 0;
+            while (k < 3) {
+                img.pic[y][x][k] = temp.pic[fromY][fromX][k];
+                k++;
+            }
+            x++;
+        }
+        y++;
+    }
+}
+
+void border(Picture& img, int thickness, Colour c) {
+    if (thickness < 1) return;
+    fillArea(img, 0, 0, img.W - 1, thickness - 1, c);
+    fillArea(img, 0, img.H - thickness, img.W - 1, img.H - 1, c);
+    fillArea(img, 0, 0, thickness - 1, img.H - 1, c);
+    fillArea(img, img.W - thickness, 0, img.W - 1, img.H - 1, c);
+}
+
+void frame(Picture& img, int thickness, Colour c) {
+    if (thickness < 1 || img.W + 2 * thickness > 1000 || img.H + 2 * thickness > 1000) return;
+
+    temp = img;
+    img.W += 2 * thickness;
+    img.H += 2 * thickness;
+    fillArea(img, 0, 0, img.W - 1, img.H - 1, c);
+
+    int y = 0;
+    while (y < temp.H) {
+        int x = 0;
+        while (x < temp.W) {
+            Colour p = {temp.pic[y][x][0], temp.pic[y][x][1], temp.pic[y][x][2]};
+            drawPixel(img, x + thickness, y + thickness, p);
+            x++;
+        }
+        y++;
+    }
+
+    Colour dark = {(unsigned char)(c.r / 2), (unsigned char)(c.g / 2), (unsigned char)(c.b / 2)};
+    rectangle(img, thickness / 2, thickness / 2,
+              img.W - 1 - thickness / 2, img.H - 1 - thickness / 2, dark);
 }

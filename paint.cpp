@@ -15,6 +15,7 @@ void showMenu() {
          << "DRAW:  B Brush  E Eraser  L Line\n"
          << "       R Rectangle  C Circle  T Triangle\n"
          << "       A Arc  P Polygon  X Text\n"
+         << "EDIT:  M Mirror  V Flip  D Border  F Frame\n"
          << "COLOR: 1 Black 2 Red 3 Green 4 Blue 5 Yellow 6 White\n"
          << "Q Quit\n"  ;
 }
@@ -70,6 +71,17 @@ int main() {
         while (i < 6) {
             if (is_key_pressed('1' + i)) colour = colours[i];
             i++;
+        }
+
+        if (is_key_pressed('M')) mirror(img, false);
+        if (is_key_pressed('V')) mirror(img, true);
+        if (is_key_pressed('D')) {
+            cout << "Type border thickness in the paint window, then Enter" << endl;
+            border(img, read_number(img), colour);
+        }
+        if (is_key_pressed('F')) {
+            cout << "Type frame thickness in the paint window, then Enter" << endl;
+            frame(img, read_number(img), colour);
         }
 
         if (is_mouse_left_pressed() && inside) {
