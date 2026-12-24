@@ -4,14 +4,18 @@
 #include "helper.h"
 #include "paint_tools.h"
 #include <iostream>
+#include <string>
 using namespace std;
 
 Picture img;
+Picture lastImg;
 
 void showMenu() {
     cout << "      PAINT MENU      \n"
          << "DRAW:  B Brush  E Eraser  L Line\n"
          << "       R Rectangle  C Circle  T Triangle\n"
+         << "       A Arc  P Polygon  X Text\n"
+         << "COLOR: 1 Black 2 Red 3 Green 4 Blue 5 Yellow 6 White\n"
          << "Q Quit\n"  ;
 }
 
@@ -29,7 +33,9 @@ int main() {
         y++;
     }
 
-    const Colour colour = {0, 0, 0};
+    Colour colours[6] = {{0, 0, 0}, {255, 0, 0}, {0, 255, 0},
+                         {0, 0, 255}, {255, 255, 0}, {255, 255, 255}};
+    Colour colour = colours[0];
     char tool = 'B';
     const int size = 3;
     int startX = 0, startY = 0, oldX = 0, oldY = 0;
@@ -50,6 +56,9 @@ int main() {
         if (is_key_pressed('B')) tool = 'B';
         if (is_key_pressed('E')) tool = 'E';
         if (is_key_pressed('L')) tool = 'L';
+        if (is_key_pressed('A')) tool = 'A';
+        if (is_key_pressed('P')) tool = 'P';
+        if (is_key_pressed('X')) tool = 'X';
         if (is_key_pressed('R')) tool = 'R';
         if (is_key_pressed('C')) tool = 'C';
         if (is_key_pressed('T')) {
@@ -57,10 +66,26 @@ int main() {
             clicks = 0;
         }
 
+        int i = 0;
+        while (i < 6) {
+            if (is_key_pressed('1' + i)) colour = colours[i];
+            i++;
+        }
+
         if (is_mouse_left_pressed() && inside) {
             startX = oldX = pos.x;
             startY = oldY = pos.y;
             drawing = true;
+            lastImg = img;
+
+            if (tool == 'X') {
+                drawing = false;
+                string words;
+                cout << "Type text in the paint window, then Enter" << endl;
+                if (read_input(img, words, false)) {
+                    text(img, pos.x, pos.y, words, 4, colour);
+                }
+            }
 
             if (tool == 'T') {
                 drawing = false;
@@ -90,16 +115,26 @@ int main() {
             oldY = pos.y;
         }
 
+        if (drawing && tool == 'A') {
+            img = lastImg;
+            arc(img, startX, startY, pos.x, pos.y, colour);
+        }
+
         if (drawing && !is_mouse_left_down()) {
             drawing = false;
             if (tool == 'L') line(img, startX, startY, pos.x, pos.y, colour);
             if (tool == 'R') rectangle(img, startX, startY, pos.x, pos.y, colour);
-            if (tool == 'C') {
+            if (tool == 'C' || tool == 'P') {
                 int dx = pos.x - startX;
                 int dy = pos.y - startY;
                 int radius = 0;
                 while ((radius + 1) * (radius + 1) <= dx * dx + dy * dy) radius++;
-                circle(img, startX, startY, radius, colour);
+                if (tool == 'C') circle(img, startX, startY, radius, colour);
+                if (tool == 'P') {
+                    cout << "Type sides 3-20 in the paint window, then Enter" << endl;
+                    int sides = read_number(img);
+                    if (sides <= 20) shape(img, startX, startY, radius, sides, colour);
+                }
             }
         }
     }

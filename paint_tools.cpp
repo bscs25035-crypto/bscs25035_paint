@@ -1,6 +1,34 @@
 // Roll number: bscs25035
 
 #include "paint_tools.h"
+#include "helper.h"
+using namespace std;
+
+static Picture backup;
+
+static int roundInt(double v) {
+    return v >= 0 ? (int)(v + 0.5) : (int)(v - 0.5);
+}
+
+static double sine(double a) {
+    const double pi = 3.14159265;
+    while (a > pi) a -= 2 * pi;
+    while (a < -pi) a += 2 * pi;
+
+    double term = a;
+    double sum = a;
+    int n = 1;
+    while (n <= 10) {
+        term *= -a * a / ((2 * n) * (2 * n + 1));
+        sum += term;
+        n++;
+    }
+    return sum;
+}
+
+static double cosine(double a) {
+    return sine(a + 3.14159265 / 2);
+}
 
 void drawPixel(Picture& img, int x, int y, Colour c) {
     if (x >= 0 && x < img.W && y >= 0 && y < img.H) {
@@ -70,4 +98,123 @@ void triangle(Picture& img, int x1, int y1, int x2, int y2, int x3, int y3, Colo
     line(img, x1, y1, x2, y2, c);
     line(img, x2, y2, x3, y3, c);
     line(img, x3, y3, x1, y1, c);
+}
+
+static void fillArea(Picture& img, int x1, int y1, int x2, int y2, Colour c) {
+    int y = y1;
+    while (y <= y2) {
+        int x = x1;
+        while (x <= x2) {
+            drawPixel(img, x, y, c);
+            x++;
+        }
+        y++;
+    }
+}
+
+void arc(Picture& img, int x1, int y1, int x2, int y2, Colour c) {
+    double halfX = (x2 - x1) / 2.0;
+    double halfY = (y2 - y1) / 2.0;
+    double cx = x1 + halfX;
+    double cy = y1 + halfY;
+    int oldX = x1;
+    int oldY = y1;
+
+    int i = 1;
+    while (i <= 90) {
+        double a = 3.14159265 * i / 90;
+        int x = roundInt(cx - halfX * cosine(a) + halfY * sine(a));
+        int y = roundInt(cy - halfY * cosine(a) - halfX * sine(a));
+        line(img, oldX, oldY, x, y, c);
+        oldX = x;
+        oldY = y;
+        i++;
+    }
+}
+
+void shape(Picture& img, int cx, int cy, int radius, int sides, Colour c) {
+    if (sides < 3) return;
+
+    int i = 0;
+    while (i < sides) {
+        double a = 2 * 3.14159265 * i / sides;
+        double b = 2 * 3.14159265 * (i + 1) / sides;
+        line(img,
+             cx + roundInt(radius * sine(a)), cy - roundInt(radius * cosine(a)),
+             cx + roundInt(radius * sine(b)), cy - roundInt(radius * cosine(b)), c);
+        i++;
+    }
+}
+
+void text(Picture& img, int x, int y, const string& words, int size, Colour c) {
+    const int digits[10] = {075557, 026227, 071747, 071717, 055711,
+                            074717, 074757, 071111, 075757, 075717};
+    const int letters[26] = {025755, 065656, 034443, 065556, 074647, 074644, 034553,
+                             055755, 072227, 011152, 055655, 044447, 057755, 065555,
+                             025552, 065644, 025573, 065655, 034216, 072222, 055557,
+                             055552, 055775, 055255, 055222, 071247};
+
+    int i = 0;
+    while (i < (int)words.length()) {
+        char ch = words[i];
+        int glyph = 0;
+        if (ch >= '0' && ch <= '9') glyph = digits[ch - '0'];
+        if (ch >= 'A' && ch <= 'Z') glyph = letters[ch - 'A'];
+
+        int row = 0;
+        while (row < 5) {
+            int bits = (glyph >> (3 * (4 - row))) & 7;
+            int col = 0;
+            while (col < 3) {
+                if (bits & (4 >> col)) {
+                    int px = x + i * 4 * size + col * size;
+                    int py = y + row * size;
+                    fillArea(img, px, py, px + size - 1, py + size - 1, c);
+                }
+                col++;
+            }
+            row++;
+        }
+        i++;
+    }
+}
+
+bool read_input(Picture& img, string& value, bool digitsOnly) {
+    value = "";
+    backup = img;
+
+    while (display(img, 60)) {
+        int key = '0';
+        while (key <= '9') {
+            if (is_key_pressed(key) || is_key_pressed(320 + key - '0')) value += (char)key;
+            key++;
+        }
+        if (!digitsOnly) {
+            key = 'A';
+            while (key <= 'Z') {
+                if (is_key_pressed(key)) value += (char)key;
+                key++;
+            }
+            if (is_key_pressed(32)) value += ' ';
+        }
+        if (value.length() > 20) value.pop_back();
+        if (is_key_pressed(259) && !value.empty()) value.pop_back();
+
+        bool done = is_key_pressed(257) || is_key_pressed(335);
+        bool cancel = is_key_pressed(256);
+
+        img = backup;
+        if (done || cancel) return done && !value.empty();
+
+        fillArea(img, 0, 0, img.W - 1, 16, {0, 0, 0});
+        text(img, 3, 3, value, 2, {255, 255, 255});
+    }
+    return false;
+}
+
+int read_number(Picture& img) {
+    string value;
+    if (!read_input(img, value, true)) return -1;
+    if (value.length() > 6) return -1;
+    return stoi(value);
 }
