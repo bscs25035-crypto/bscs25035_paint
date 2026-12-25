@@ -23,5 +23,12 @@ int read_number(Picture& img);
 void mirror(Picture& img, bool vertical);
 void border(Picture& img, int thickness, Colour c);
 void frame(Picture& img, int thickness, Colour c);
+bool loadBMP(Picture& img, const char* name);
+void stretch(Picture& img, int newW, int newH);
+void scale(Picture& img, int percent);
+void crop(Picture& img, int x1, int y1, int x2, int y2);
+void tint(Picture& img, Colour c, int percent);
+void grey(Picture& img);
+void red(Picture& img);
 
 #endif

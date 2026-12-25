@@ -16,11 +16,13 @@ void showMenu() {
          << "       R Rectangle  C Circle  T Triangle\n"
          << "       A Arc  P Polygon  X Text\n"
          << "EDIT:  M Mirror  V Flip  D Border  F Frame\n"
+         << "       S Scale  W Stretch  K Crop\n"
+         << "       I Tint  G Grey  J Red\n"
          << "COLOR: 1 Black 2 Red 3 Green 4 Blue 5 Yellow 6 White\n"
-         << "Q Quit\n"  ;
+         << "FILE:  O Open  Q Quit\n"  ;
 }
 
-int main() {
+void newCanvas() {
     img.W = 800;
     img.H = 600;
 
@@ -33,6 +35,10 @@ int main() {
         }
         y++;
     }
+}
+
+int main() {
+    newCanvas();
 
     Colour colours[6] = {{0, 0, 0}, {255, 0, 0}, {0, 255, 0},
                          {0, 0, 255}, {255, 255, 0}, {255, 255, 255}};
@@ -60,6 +66,7 @@ int main() {
         if (is_key_pressed('A')) tool = 'A';
         if (is_key_pressed('P')) tool = 'P';
         if (is_key_pressed('X')) tool = 'X';
+        if (is_key_pressed('K')) tool = 'K';
         if (is_key_pressed('R')) tool = 'R';
         if (is_key_pressed('C')) tool = 'C';
         if (is_key_pressed('T')) {
@@ -73,15 +80,42 @@ int main() {
             i++;
         }
 
-        if (is_key_pressed('M')) mirror(img, false);
-        if (is_key_pressed('V')) mirror(img, true);
+        if (is_key_pressed('O')) {
+            if (!loadBMP(img, "input.bmp")) cout << "Could not load input.bmp" << endl;
+        }
+
+        if (is_key_pressed('G')) grey(img);
+        if (is_key_pressed('J')) red(img);
+        if (is_key_pressed('S')) {
+            cout << "Type scale percent in the paint window, then Enter" << endl;
+            scale(img, read_number(img));
+        }
+        if (is_key_pressed('W')) {
+            cout << "Type width, Enter, then height, Enter in the paint window" << endl;
+            int w = read_number(img);
+            int h = read_number(img);
+            stretch(img, w, h);
+        }
+        if (is_key_pressed('I')) {
+            cout << "Type tint percent 0-100 in the paint window, then Enter" << endl;
+            tint(img, colour, read_number(img));
+        }
+
+        if (is_key_pressed('M')) {
+            mirror(img, false);
+        }
+        if (is_key_pressed('V')) {
+            mirror(img, true);
+        }
         if (is_key_pressed('D')) {
             cout << "Type border thickness in the paint window, then Enter" << endl;
-            border(img, read_number(img), colour);
+            int t = read_number(img);
+            border(img, t, colour);
         }
         if (is_key_pressed('F')) {
             cout << "Type frame thickness in the paint window, then Enter" << endl;
-            frame(img, read_number(img), colour);
+            int t = read_number(img);
+            frame(img, t, colour);
         }
 
         if (is_mouse_left_pressed() && inside) {
@@ -136,6 +170,7 @@ int main() {
             drawing = false;
             if (tool == 'L') line(img, startX, startY, pos.x, pos.y, colour);
             if (tool == 'R') rectangle(img, startX, startY, pos.x, pos.y, colour);
+            if (tool == 'K') crop(img, startX, startY, pos.x, pos.y);
             if (tool == 'C' || tool == 'P') {
                 int dx = pos.x - startX;
                 int dy = pos.y - startY;

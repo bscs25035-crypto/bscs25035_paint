@@ -3,6 +3,7 @@
 #include "paint_tools.h"
 #include "helper.h"
 #include <cmath>
+#include <cstdio>
 using namespace std;
 
 static Picture backup;
@@ -246,4 +247,155 @@ void frame(Picture& img, int thickness, Colour c) {
     Colour dark = {(unsigned char)(c.r / 2), (unsigned char)(c.g / 2), (unsigned char)(c.b / 2)};
     rectangle(img, thickness / 2, thickness / 2,
               img.W - 1 - thickness / 2, img.H - 1 - thickness / 2, dark);
+}
+
+static int readValue(const unsigned char* p) {
+    return (int)(p[0] | (p[1] << 8) | (p[2] << 16) | ((unsigned int)p[3] << 24));
+}
+
+bool loadBMP(Picture& img, const char* name) {
+    FILE* file = fopen(name, "rb");
+    if (!file) return false;
+
+    unsigned char header[54];
+    if (fread(header, 1, 54, file) != 54 || header[0] != 'B' || header[1] != 'M') {
+        fclose(file);
+        return false;
+    }
+
+    int start = readValue(header + 10);
+    int w = readValue(header + 18);
+    int h = readValue(header + 22);
+    bool bottomUp = h > 0;
+    if (h < 0) h = -h;
+
+    if (header[28] != 24 || readValue(header + 30) != 0 || w < 1 || h < 1 || w > 1000 || h > 1000) {
+        fclose(file);
+        return false;
+    }
+
+    fseek(file, start, SEEK_SET);
+    int padding = (4 - (w * 3) % 4) % 4;
+    img.W = w;
+    img.H = h;
+
+    int row = 0;
+    while (row < h) {
+        int y = bottomUp ? h - 1 - row : row;
+        int x = 0;
+        while (x < w) {
+            unsigned char bgr[3] = {0, 0, 0};
+            fread(bgr, 1, 3, file);
+            drawPixel(img, x, y, {bgr[2], bgr[1], bgr[0]});
+            x++;
+        }
+        fseek(file, padding, SEEK_CUR);
+        row++;
+    }
+
+    fclose(file);
+    return true;
+}
+
+void stretch(Picture& img, int newW, int newH) {
+    if (newW < 1 || newH < 1) return;
+    if (newW > 1000) newW = 1000;
+    if (newH > 1000) newH = 1000;
+
+    temp = img;
+    int y = 0;
+    while (y < newH) {
+        int x = 0;
+        while (x < newW) {
+            int oldX = x * temp.W / newW;
+            int oldY = y * temp.H / newH;
+            int k = 0;
+            while (k < 3) {
+                img.pic[y][x][k] = temp.pic[oldY][oldX][k];
+                k++;
+            }
+            x++;
+        }
+        y++;
+    }
+    img.W = newW;
+    img.H = newH;
+}
+
+void scale(Picture& img, int percent) {
+    if (percent < 1 || percent > 1000) return;
+    stretch(img, img.W * percent / 100, img.H * percent / 100);
+}
+
+void tint(Picture& img, Colour c, int percent) {
+    if (percent < 0 || percent > 100) return;
+    int colour[3] = {c.r, c.g, c.b};
+
+    int y = 0;
+    while (y < img.H) {
+        int x = 0;
+        while (x < img.W) {
+            int k = 0;
+            while (k < 3) {
+                img.pic[y][x][k] = (img.pic[y][x][k] * (100 - percent) + colour[k] * percent) / 100;
+                k++;
+            }
+            x++;
+        }
+        y++;
+    }
+}
+
+void grey(Picture& img) {
+    int y = 0;
+    while (y < img.H) {
+        int x = 0;
+        while (x < img.W) {
+            unsigned char v = (img.pic[y][x][0] * 30 + img.pic[y][x][1] * 59 + img.pic[y][x][2] * 11) / 100;
+            drawPixel(img, x, y, {v, v, v});
+            x++;
+        }
+        y++;
+    }
+}
+
+void red(Picture& img) {
+    int y = 0;
+    while (y < img.H) {
+        int x = 0;
+        while (x < img.W) {
+            img.pic[y][x][1] = 0;
+            img.pic[y][x][2] = 0;
+            x++;
+        }
+        y++;
+    }
+}
+
+void crop(Picture& img, int x1, int y1, int x2, int y2) {
+    if (x1 > x2) { int t = x1; x1 = x2; x2 = t; }
+    if (y1 > y2) { int t = y1; y1 = y2; y2 = t; }
+    if (x1 < 0) x1 = 0;
+    if (y1 < 0) y1 = 0;
+    if (x2 >= img.W) x2 = img.W - 1;
+    if (y2 >= img.H) y2 = img.H - 1;
+    if (x2 <= x1 || y2 <= y1) return;
+
+    temp = img;
+    img.W = x2 - x1 + 1;
+    img.H = y2 - y1 + 1;
+
+    int y = 0;
+    while (y < img.H) {
+        int x = 0;
+        while (x < img.W) {
+            int k = 0;
+            while (k < 3) {
+                img.pic[y][x][k] = temp.pic[y1 + y][x1 + x][k];
+                k++;
+            }
+            x++;
+        }
+        y++;
+    }
 }
