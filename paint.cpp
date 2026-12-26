@@ -60,15 +60,33 @@ int main() {
             close_display();
             break;
         }
-        if (is_key_pressed('B')) tool = 'B';
-        if (is_key_pressed('E')) tool = 'E';
-        if (is_key_pressed('L')) tool = 'L';
-        if (is_key_pressed('A')) tool = 'A';
-        if (is_key_pressed('P')) tool = 'P';
-        if (is_key_pressed('X')) tool = 'X';
-        if (is_key_pressed('K')) tool = 'K';
-        if (is_key_pressed('R')) tool = 'R';
-        if (is_key_pressed('C')) tool = 'C';
+        if (is_key_pressed('B')) {
+            tool = 'B';
+        }
+        if (is_key_pressed('E')) {
+            tool = 'E';
+        }
+        if (is_key_pressed('L')) {
+            tool = 'L';
+        }
+        if (is_key_pressed('A')) {
+            tool = 'A';
+        }
+        if (is_key_pressed('P')) {
+            tool = 'P';
+        }
+        if (is_key_pressed('X')) {
+            tool = 'X';
+        }
+        if (is_key_pressed('K')) {
+            tool = 'K';
+        }
+        if (is_key_pressed('R')) {
+            tool = 'R';
+        }
+        if (is_key_pressed('C')) {
+            tool = 'C';
+        }
         if (is_key_pressed('T')) {
             tool = 'T';
             clicks = 0;
@@ -76,16 +94,24 @@ int main() {
 
         int i = 0;
         while (i < 6) {
-            if (is_key_pressed('1' + i)) colour = colours[i];
+            if (is_key_pressed('1' + i)) {
+                colour = colours[i];
+            }
             i++;
         }
 
         if (is_key_pressed('O')) {
-            if (!loadBMP(img, "input.bmp")) cout << "Could not load input.bmp" << endl;
+            if (!loadBMP(img, "input.bmp")) {
+                cout << "Could not load input.bmp" << endl;
+            }
         }
 
-        if (is_key_pressed('G')) grey(img);
-        if (is_key_pressed('J')) red(img);
+        if (is_key_pressed('G')) {
+            grey(img);
+        }
+        if (is_key_pressed('J')) {
+            red(img);
+        }
         if (is_key_pressed('S')) {
             cout << "Type scale percent in the paint window, then Enter" << endl;
             scale(img, read_number(img));
@@ -147,7 +173,9 @@ int main() {
 
         if (drawing && (tool == 'B' || tool == 'E')) {
             Colour paint = colour;
-            if (tool == 'E') paint = {255, 255, 255};
+            if (tool == 'E') {
+                paint = {255, 255, 255};
+            }
             int dy = -size;
             while (dy <= size) {
                 int dx = -size;
@@ -168,19 +196,31 @@ int main() {
 
         if (drawing && !is_mouse_left_down()) {
             drawing = false;
-            if (tool == 'L') line(img, startX, startY, pos.x, pos.y, colour);
-            if (tool == 'R') rectangle(img, startX, startY, pos.x, pos.y, colour);
-            if (tool == 'K') crop(img, startX, startY, pos.x, pos.y);
+            if (tool == 'L') {
+                line(img, startX, startY, pos.x, pos.y, colour);
+            }
+            if (tool == 'R') {
+                rectangle(img, startX, startY, pos.x, pos.y, colour);
+            }
+            if (tool == 'K') {
+                crop(img, startX, startY, pos.x, pos.y);
+            }
             if (tool == 'C' || tool == 'P') {
                 int dx = pos.x - startX;
                 int dy = pos.y - startY;
                 int radius = 0;
-                while ((radius + 1) * (radius + 1) <= dx * dx + dy * dy) radius++;
-                if (tool == 'C') circle(img, startX, startY, radius, colour);
+                while ((radius + 1) * (radius + 1) <= dx * dx + dy * dy) {
+                    radius++;
+                }
+                if (tool == 'C') {
+                    circle(img, startX, startY, radius, colour);
+                }
                 if (tool == 'P') {
                     cout << "Type sides 3-20 in the paint window, then Enter" << endl;
                     int sides = read_number(img);
-                    if (sides <= 20) shape(img, startX, startY, radius, sides, colour);
+                    if (sides <= 20) {
+                        shape(img, startX, startY, radius, sides, colour);
+                    }
                 }
             }
         }
